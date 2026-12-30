@@ -23,8 +23,13 @@ Same shape as tank-tools and NPC Sonar: Core services, a widget kit, and feature
 | | `Modules/Filters.lua` | quality and type filters (rule + options) |
 | | `Modules/BoeGuard.lua` | BoE exemption, alert, add confirmation |
 | | `Modules/AutoGreed.lua` | Greed on group loot rolls; owns the roll API calls ([auto-greed.md](auto-greed.md)) |
+| | `Modules/QuestStarters.lua` | leaves starters of quests already done (rule kind `quest`); owns the quest-completed call |
+| | `Modules/ValueFilter.lua` | greys under a vendor price (filter rule) and "always take valuable items" (exemption) |
+| | `Modules/AuctionPrice.lua` | `ns.AuctionPrice` from Auctionator's public API, when it's loaded |
+| | `Modules/LootLog.lua` | the loot log: stores what others report through `ns.LogLoot`; names sources; tracks gold, quest rewards and roll results |
 | Views | `UI/ManagerTab.lua` | the Ignore list tab (draws only, through `ns.*`) |
 | | `UI/GreedTab.lua` | the Auto greed tab (draws only, through `ns.*`) |
+| | `UI/LogTab.lua` | the Loot log tab: session totals, the log by kind, details on hover |
 | | `UI/ProfilesTab.lua` | the Profiles tab and `/lg profile` |
 | | `UI/OptionsTab.lua` | the Options tab, built from the registered sections |
 | | `UI/Launchers.lua` | the addon compartment entry |
@@ -40,7 +45,7 @@ Same shape as tank-tools and NPC Sonar: Core services, a widget kit, and feature
 
 ## Stubs
 
-`Core/Namespace.lua` defines a default for each cross-file function: the window calls (`ns.ToggleWindow`, `ns.Refresh`, ...), the ignore list (`ns.IgnoreEntries`, `ns.AddIgnore`, ...), auto greed (`ns.GreedToggles`, `ns.GreedInstances`, ...), `ns.ConfirmIgnore` (proceeds at once) and `ns.OnKept` (does nothing). The providing file replaces it. So the manager tab opens with an empty list without `IgnoreList.lua`, and the ignore list adds BoE items without asking when `BoeGuard.lua` is gone.
+`Core/Namespace.lua` defines a default for each cross-file function: the window calls (`ns.ToggleWindow`, `ns.Refresh`, ...), the ignore list (`ns.IgnoreEntries`, `ns.AddIgnore`, ...), auto greed (`ns.GreedToggles`, `ns.GreedItems`, `ns.GreedInstances`, ...), `ns.SetIgnoreKeep` (the keep box in the manager tab), the loot log (`ns.LogLoot`, `ns.LootLogEntries`, ...), `ns.LootMoneySources` (the looter's coin slot sources), `ns.AuctionPrice`, `ns.ConfirmIgnore` (proceeds at once) and `ns.OnKept` (does nothing). The providing file replaces it. So the manager tab opens with an empty list without `IgnoreList.lua`, and the ignore list adds BoE items without asking when `BoeGuard.lua` is gone.
 
 ## Tests
 

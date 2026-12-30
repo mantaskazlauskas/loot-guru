@@ -193,7 +193,8 @@ end
 --------------------------------------------------------------------------------
 -- Scrolling list of item rows: a panel with `rows` fixed rows that the mouse
 -- wheel moves through. list:SetData(entries) shows them; each entry is
--- { icon, text, r, g, b, link?, detail? }. onClick(entry, mouseButton) and an
+-- { icon, text, r, g, b, link?, detail?, lines? }. lines = { { text, r, g, b }, ... }
+-- are added to the hover tooltip, under the item's own. onClick(entry, mouseButton) and an
 -- optional per-row action button (actionText, onAction(entry)) are given at
 -- creation. Fixed rows rather than a scroll frame: the Classic clients' scroll
 -- templates differ, and a few hundred bag items page fine by wheel.
@@ -231,6 +232,10 @@ function S.ItemList(parent, width, rows, opts)
                 b.text:SetText(e.text)
                 b.text:SetTextColor(e.r or C.text[1], e.g or C.text[2], e.b or C.text[3])
                 b.detail:SetText(e.detail or "")
+                -- A long detail is cut ("...") at 55% of the row, so the name keeps room.
+                b.detail:SetWidth(0)
+                local cap = math.floor(width * 0.55)
+                if b.detail:GetStringWidth() > cap then b.detail:SetWidth(cap) end
                 b:SetBackdropColor(unpack(e == selected and C.selected or C.panel))
                 if b.action then b.action:Show() end
                 b:Show()
@@ -256,6 +261,7 @@ function S.ItemList(parent, width, rows, opts)
         b.text:SetPoint("LEFT", b.icon, "RIGHT", 6, 0)
         b.detail = S.Font(b, 11, C.muted)
         b.detail:SetJustifyH("RIGHT")
+        if b.detail.SetWordWrap then b.detail:SetWordWrap(false) end
         if opts.actionText then
             b.action = S.Button(b, opts.actionText, 22, 18)
             b.action:SetPoint("RIGHT", -2, 0)
@@ -268,9 +274,14 @@ function S.ItemList(parent, width, rows, opts)
         b:SetScript("OnEnter", function(self)
             if not self.entry then return end
             self:SetBackdropColor(unpack(C.hover))
-            if self.entry.link then
+            local e = self.entry
+            if e.link or e.lines then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetHyperlink(self.entry.link)
+                if e.link then GameTooltip:SetHyperlink(e.link) else GameTooltip:SetText(e.text or "", 1, 1, 1) end
+                if e.lines then
+                    if e.link then GameTooltip:AddLine(" ") end
+                    for _, l in ipairs(e.lines) do GameTooltip:AddLine(l[1], l[2] or 1, l[3] or 1, l[4] or 1, true) end
+                end
                 GameTooltip:Show()
             end
         end)

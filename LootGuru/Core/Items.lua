@@ -40,7 +40,8 @@ function ns.ItemIDFromLink(link)
 end
 
 -- What's known about an item now: { id, name, link, quality, icon, classID,
--- subclassID, equipLoc, bindType, loaded }. classID/subclassID/icon come from the instant
+-- subclassID, equipLoc, bindType, sellPrice, loaded }. sellPrice is the vendor
+-- price of one, in copper (0 for items vendors won't buy). classID/subclassID/icon come from the instant
 -- lookup and are there even for an uncached item; loaded says whether the
 -- rest (name, quality, bind type) is.
 function ns.ItemInfo(item)
@@ -51,9 +52,11 @@ function ns.ItemInfo(item)
         local _, _, _, equipLoc, icon, classID, subclassID = GetInstant(id)
         info.icon, info.classID, info.subclassID, info.equipLoc = icon, classID, subclassID, equipLoc
     end
-    local name, link, quality, _, _, _, _, _, _, icon, _, classID, subclassID, bindType = GetInfo(id)
+    local name, link, quality, _, _, typeText, subTypeText, _, _, icon, sellPrice, classID, subclassID, bindType = GetInfo(id)
     if name then
         info.name, info.link, info.quality, info.bindType, info.loaded = name, link, quality, bindType, true
+        info.typeText, info.subTypeText = typeText, subTypeText  -- localized, e.g. "Armor", "Plate"
+        info.sellPrice = sellPrice
         info.icon = info.icon or icon
         info.classID = info.classID or classID
         info.subclassID = info.subclassID or subclassID
@@ -67,6 +70,13 @@ end
 function ns.ItemIDByName(name)
     local _, link = GetInfo(name)
     return ns.ItemIDFromLink(link)
+end
+
+-- The item a player typed into a box or command: a link, an id, or the name of
+-- a cached item. nil for a name the client doesn't know yet.
+function ns.ItemIDFromText(text)
+    text = strtrim(text or "")
+    return ns.ItemIDFromLink(text) or tonumber(text) or ns.ItemIDByName(text)
 end
 
 local waiting = {}
@@ -144,6 +154,54 @@ function ns.BagItems()
     end
     table.sort(list, function(a, b) return a.name:lower() < b.name:lower() end)
     return list
+end
+
+local GetCount = (C_Item and C_Item.GetItemCount) or GetItemCount
+
+-- How many of an item the character owns: bags plus bank and reagent bank. The
+-- client remembers the bank's contents, so this works away from the bank too.
+-- The account (warband) bank isn't counted: it's shared, and a cap is per character.
+function ns.ItemCount(id)
+    if not (id and GetCount) then return 0 end
+    return GetCount(id, true, false, true) or 0
+end
+
+local CoinText = (C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString) or GetCoinTextureString
+
+-- Copper as plain text, "1g 20s": what a player can type back into a box.
+function ns.MoneyPlain(copper)
+    copper = math.floor(tonumber(copper) or 0)
+    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
+    local parts = {}
+    if g > 0 then parts[#parts + 1] = g .. "g" end
+    if s > 0 then parts[#parts + 1] = s .. "s" end
+    if c > 0 or #parts == 0 then parts[#parts + 1] = c .. "c" end
+    return table.concat(parts, " ")
+end
+
+-- What a player typed as money -> copper: "1g 20s 5c", "50s", or a plain
+-- number, read as silver (the usual size of a loot threshold). nil when
+-- nothing in it is money.
+function ns.ParseMoney(text)
+    text = strtrim(text or ""):lower()
+    if text == "" then return nil end
+    if text:match("^%d+$") then return tonumber(text) * 100 end
+    -- Every character must belong to an amount: "1.5g" or "abc5s" is refused
+    -- rather than read as 5g, so the box puts the old value back.
+    if text:gsub("%d+%s*[gsc]", ""):gsub("%s", "") ~= "" then return nil end
+    local copper = 0
+    for n, unit in text:gmatch("(%d+)%s*([gsc])") do
+        copper = copper + tonumber(n) * (unit == "g" and 10000 or unit == "s" and 100 or 1)
+    end
+    return copper
+end
+
+-- Copper as the game shows money (gold, silver and copper icons), plain text
+-- on a client without the helper.
+function ns.MoneyText(copper)
+    copper = math.floor(tonumber(copper) or 0)
+    if CoinText then return CoinText(copper) end
+    return ns.MoneyPlain(copper)
 end
 
 -- r, g, b for an item quality, from the client's own colours.

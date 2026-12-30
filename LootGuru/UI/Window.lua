@@ -95,6 +95,12 @@ local function Build()
     local title = S.Font(header, 14, C.text)
     title:SetPoint("LEFT", PAD, 0)
     title:SetText("Loot|cff40b3f2Guru|r")
+    if ns.VERSION then
+        local version = S.Font(header, 11, { 0.45, 0.85, 0.45 })  -- smaller, green
+        version:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 6, 1)
+        version:SetText("v" .. ns.VERSION)
+        frame.version = version  -- read by the tests
+    end
 
     local close = S.Button(header, "x", 24, 22)
     close:SetPoint("RIGHT", -6, 0)

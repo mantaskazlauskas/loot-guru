@@ -3,6 +3,9 @@
 --
 -- When a group loot roll starts (START_LOOT_ROLL), rolls Greed for the player
 -- if the item is one they said they never want to Need:
+--   * an item on their greed list (by id, or by name for one the game doesn't
+--     know yet): the drops everyone in the group gets a roll on and nobody
+--     needs, such as Corruptor's Scourgestone,
 --   * armor of a type they ticked (cloth, leather, mail, plate, shields),
 --   * weapons, if ticked,
 --   * anything the game won't let them Need anyway, if ticked,
@@ -15,7 +18,8 @@
 --     disenchant), and passing for someone is a choice we don't make for them.
 --   * Cloaks are cloth armor to the game (class 4, subclass 1), but every class
 --     wears them: the cloth toggle skips the cloak slot.
---   * Legendary and better (quality >= 5) are never rolled for automatically.
+--   * Legendary and better (quality >= 5) are never rolled for automatically,
+--     unless the item is on the greed list: that one was picked by hand.
 --   * Greeding a Bind on Pickup item asks the game's "this will bind" question
 --     (CONFIRM_LOOT_ROLL). For a roll LootGuru made, it answers Yes when
 --     "confirm" is ticked; otherwise the player gets the question as usual.
@@ -34,7 +38,13 @@ local M = ns.NewModule("greed", { defaults = {
     confirmBind = true,    -- answer the Bind on Pickup question for our own greeds
     announce = true,       -- one chat line per greed
     instances = {},        -- [instanceID] = instance name
+    -- The greed list, keyed like the ignore list:
+    --   ["id:<itemID>"] = { id, name }, ["name:<lower>"] = { name }
+    items = {},
 } })
+
+local function IDKey(id) return "id:" .. id end
+local function NameKey(name) return "name:" .. strtrim(name):lower() end
 
 local GREED = 2  -- Enum.LootRollType.Greed (Pass 0, Need 1, Greed 2, Disenchant 3, Transmog 4)
 local CLASS_WEAPON, CLASS_ARMOR = 2, 4
@@ -73,11 +83,20 @@ local function CurrentInstance()
     return instanceID, name
 end
 
+-- The greed list entry for an item, by id first, then by name.
+local function ListKey(id, name)
+    local items = M.db and M.db.items
+    if not items then return nil end
+    if id and items[IDKey(id)] then return IDKey(id) end
+    if name and items[NameKey(name)] then return NameKey(name) end
+end
+
 -- Why to greed this roll, or nil to leave it to the player.
--- roll = { name, quality, canNeed, canGreed, classID, subclassID, equipLoc }
+-- roll = { id, name, quality, canNeed, canGreed, classID, subclassID, equipLoc }
 function M.Reason(roll, instanceID)
     local db = M.db
     if not (db and db.enabled) or not roll.canGreed then return nil end
+    if ListKey(roll.id, roll.name) then return "on your greed list" end
     if (roll.quality or 0) >= LEGENDARY then return nil end
     if instanceID and db.instances[instanceID] then return "in " .. db.instances[instanceID] end
     if roll.classID == CLASS_ARMOR then
@@ -96,13 +115,15 @@ function M:OnRoll(rollID)
     local _, name, _, quality, _, canNeed, canGreed = GetLootRollItemInfo(rollID)
     if not name then return end
     local link = GetLootRollItemLink and GetLootRollItemLink(rollID)
-    local roll = { name = name, quality = quality, canNeed = canNeed, canGreed = canGreed }
+    local roll = { id = ns.ItemIDFromLink(link), name = name, quality = quality, canNeed = canNeed,
+        canGreed = canGreed }
     local item = ns.ItemInfo(link)
     if item then roll.classID, roll.subclassID, roll.equipLoc = item.classID, item.subclassID, item.equipLoc end
     local why = M.Reason(roll, CurrentInstance())
     if not why then return end
     rolled[rollID] = true
     RollOnLoot(rollID, GREED)
+    ns.LogLoot({ k = "greed", link = link, name = name, why = why })
     if M.db.announce then ns.Print(("greed on %s (%s)"):format(link or name, why)) end
 end
 
@@ -165,6 +186,73 @@ function ns.RemoveGreedInstance(id)
     return true
 end
 
+-- The greed list, sorted by name: { key, id, name, link, icon, quality, byName }.
+function ns.GreedItems()
+    local list = {}
+    for key, e in pairs(M.db and M.db.items or {}) do
+        local info = e.id and ns.ItemInfo(e.id) or {}
+        list[#list + 1] = { key = key, id = e.id, name = info.name or e.name or ("item " .. tostring(e.id)),
+            link = info.link, icon = info.icon, quality = info.quality, byName = e.id == nil }
+    end
+    table.sort(list, function(a, b) return a.name:lower() < b.name:lower() end)
+    return list
+end
+
+-- Put what the player typed on the greed list: a link, an id, or a name. An id
+-- is loaded from the server first, so the list can show its name; a name the
+-- game doesn't know is kept by name and matched against the roll's item name.
+function ns.AddGreedItem(text)
+    text = strtrim(text or "")
+    if text == "" or not M.db then return false end
+    local id = ns.ItemIDFromText(text)
+    if not id then
+        local key = NameKey(text)
+        if M.db.items[key] then
+            ns.Print("already on the greed list")
+            return false
+        end
+        M.db.items[key] = { name = text }
+        ns.Print("greeding on items named '" .. text .. "'")
+        ns.Refresh()
+        return true
+    end
+    if M.db.items[IDKey(id)] then
+        ns.Print("already on the greed list")
+        return false
+    end
+    ns.LoadItem(id, function(info)
+        if not info then return ns.Print("no item with id " .. id) end
+        -- Read M.db again: the profile may have changed while the server answered,
+        -- and a second add of the same id may have landed first.
+        if not M.db or M.db.items[IDKey(id)] then return end
+        M.db.items[IDKey(id)] = { id = id, name = info.name }
+        ns.Print("greeding on " .. (info.link or info.name))
+        ns.Refresh()
+    end)
+    return true
+end
+
+-- The entry a typed link, id or name refers to (names compared case-blind,
+-- so an id entry can be taken off by its name too).
+local function GreedItemKey(text)
+    text = strtrim(text or "")
+    if not M.db or text == "" then return nil end
+    local key = ListKey(ns.ItemIDFromText(text), text)
+    if key then return key end
+    for k, e in pairs(M.db.items) do
+        if e.name and e.name:lower() == text:lower() then return k end
+    end
+end
+
+function ns.RemoveGreedItem(key)
+    local e = M.db and key and M.db.items[key]
+    if not e then return false end
+    M.db.items[key] = nil
+    ns.Print("no longer greeding on " .. (e.name or key))
+    ns.Refresh()
+    return true
+end
+
 function M:OnInit()
     ns.RegisterEvent("START_LOOT_ROLL", function(rollID) M:OnRoll(rollID) end)
     ns.RegisterEvent("CONFIRM_LOOT_ROLL", function(rollID, rollType) M:OnConfirm(rollID, rollType) end)
@@ -172,17 +260,26 @@ function M:OnInit()
     ns.RegisterEvent("CANCEL_ALL_LOOT_ROLLS", function() wipe(rolled) end)
 end
 
-ns.RegisterCommand("greed", { args = "[here | remove <instance id>]",
-    help = "auto greed: show what's on, add the instance you're in, or take one off",
+ns.RegisterCommand("greed", { args = "[here | add <item> | remove <item or instance id>]",
+    help = "auto greed: show what's on, add the instance you're in or an item (link, id or name), or take one off",
     fn = function(rest)
         local word, arg = strtrim(rest or ""):match("^(%S*)%s*(.-)$")
         if word == "here" then return ns.AddGreedInstance() end
+        if word == "add" then
+            if arg == "" then return ns.Print("usage: /lg greed add <item link, id or name>") end
+            return ns.AddGreedItem(arg)
+        end
         if word == "remove" then
-            if not ns.RemoveGreedInstance(tonumber(arg)) then ns.Print("no instance " .. arg .. " on the list") end
+            -- A number is an instance id when that instance is listed, else an item id.
+            if tonumber(arg) and M.db.instances[tonumber(arg)] then return ns.RemoveGreedInstance(tonumber(arg)) end
+            if not ns.RemoveGreedItem(GreedItemKey(arg)) then
+                ns.Print("'" .. arg .. "' isn't on the greed list or the instance list")
+            end
             return
         end
         local on = {}
         for _, t in ipairs(TOGGLES) do if M.db[t[1]] then on[#on + 1] = t[2]:lower() end end
+        for _, i in ipairs(ns.GreedItems()) do on[#on + 1] = i.link or i.name end
         for _, i in ipairs(ns.GreedInstances()) do on[#on + 1] = "everything in " .. i.name end
         ns.Print("auto greed is " .. (M.db.enabled and "on" or "off") .. ": "
             .. (#on > 0 and table.concat(on, ", ") or "nothing chosen yet"))

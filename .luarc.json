@@ -6,7 +6,7 @@
     "disable": ["undefined-field", "inject-field"],
     "globals": [
       "LootGuruDB", "LootGuruFrame", "SLASH_LOOTGURU1", "SLASH_LOOTGURU2",
-      "AddonCompartmentFrame", "Settings", "SettingsPanel", "InterfaceOptionsFrame", "InterfaceOptions_AddCategory", "HideUIPanel", "StaticPopup_Hide", "GetLootRollItemInfo", "GetLootRollItemLink", "RollOnLoot", "ConfirmLootRoll", "IsInInstance", "GetInstanceInfo", "GetRealZoneText", "UnitName", "GetRealmName", "C_CVar", "C_Container", "C_Item", "C_Timer",
+      "AddonCompartmentFrame", "Settings", "SettingsPanel", "InterfaceOptionsFrame", "InterfaceOptions_AddCategory", "HideUIPanel", "StaticPopup_Hide", "GetLootRollItemInfo", "GetLootRollItemLink", "RollOnLoot", "ConfirmLootRoll", "IsInInstance", "GetInstanceInfo", "GetRealZoneText", "UnitName", "GetRealmName", "C_CVar", "C_Container", "C_Item", "C_Timer", "C_QuestLog", "C_LootHistory", "Enum", "UnitGUID", "IsFishingLoot", "issecretvalue", "Auctionator", "GameTooltipTextLeft1", "LOOT_ITEM_PUSHED_SELF", "LOOT_ITEM_PUSHED_SELF_MULTIPLE", "LOOT_ITEM_SELF", "LOOT_ITEM_SELF_MULTIPLE", "LOOT_SLOT_MONEY", "GetLootSourceInfo", "GetMoney", "GetTime", "date", "C_AddOns", "GetAddOnMetadata", "IsQuestFlaggedCompleted", "C_CurrencyInfo", "GetCoinTextureString", "GetItemCount",
       "ChatEdit_InsertLink", "ChatTypeInfo", "ClearCursor", "CloseLoot", "CreateFrame",
       "DEFAULT_CHAT_FRAME", "GameTooltip", "GameTooltip_Hide", "GetCVar", "GetContainerItemInfo",
       "GetContainerItemLink", "GetContainerNumSlots", "GetCursorInfo", "GetItemClassInfo",

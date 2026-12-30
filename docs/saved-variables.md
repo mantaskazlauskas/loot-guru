@@ -11,6 +11,18 @@ LootGuruDB = {
     chars = { ["Name - Realm"] = "Default" },  -- the profile each character uses
     global = {                              -- per-account values a module keeps out of profiles
         looter = { savedAutoLoot = false }, -- the game's Auto Loot was on before LootGuru turned it off
+        log = { chars = { ["Name - Realm"] = {   -- the loot log, oldest first, at most 500
+            { t = 1767100000, k = "loot", link = "|cff...|h[Linen Cloth]|h|r", name = "Linen Cloth", n = 3,
+              how = "auto",            -- auto (LootGuru) | game (Shift/Auto Loot) | hand | quest
+              from = "Kobold Miner", fk = "npc",  -- fk: npc | object | item | fishing | quest | player
+              v = 30, ah = 120 },      -- vendor value and Auctionator value of the stack, copper, when logged
+            { t = 1767100000, k = "left", name = "Broken Tooth", n = 1, why = "grey items", from = "Kobold Miner", fk = "npc" },
+            { t = 1767100000, k = "money", c = 1234, from = "Kobold Miner", fk = "npc" },  -- copper
+            { t = 1767100000, k = "money", c = 250, from = "Kobold Camp Cleanup", fk = "quest", giver = "Marshal Dughan" },
+            { t = 1767100000, k = "greed", name = "Sharp Axe", why = "weapons" },
+            { t = 1767100000, k = "roll", link = "...", roll = 54, rs = "Greed", winner = "Bob", wroll = 91,
+              won = nil, from = "Hogger", fk = "npc", rk = "7:3:1712345678" },  -- rk: loot-history drop, logged once
+        } } },
     },
     profiles = {
         Default = {
@@ -18,6 +30,7 @@ LootGuruDB = {
             ignore = {
                 entries = {
                     ["id:12345"] = { id = 12345, name = "Item Name" },
+                    ["id:2589"] = { id = 2589, name = "Linen Cloth", keep = 200 },  -- loot until 200 owned, then leave
                     ["name:glowing shard"] = { name = "Glowing Shard" },   -- by name, case ignored
                 },
             },
@@ -28,10 +41,18 @@ LootGuruDB = {
                           weapon = false, armor = false, container = false },
             },
             boe = { protect = true, alert = true, confirmAdd = true },
+            log = { enabled = true },                           -- keep the loot log
+            questStarters = { enabled = true },                 -- leave starters of quests already done
+            value = { cheapGreys = false, cheapLimit = 1000,    -- copper (10s)
+                      keepValuable = false, valuableLimit = 10000 },  -- copper (1g)
             greed = {
                 enabled = true, cloth = false, leather = false, mail = false, plate = false, shields = false,
                 weapons = false, cantNeed = false, confirmBind = true, announce = true,
                 instances = { [36] = "Deadmines" },   -- [instanceID] = name
+                items = {                              -- the greed list, keyed like the ignore list
+                    ["id:12843"] = { id = 12843, name = "Corruptor's Scourgestone" },
+                    ["name:mystery stone"] = { name = "Mystery Stone" },  -- a name the game didn't know
+                },
             },
         },
         -- ["Endgame"] = { ... }, one per profile, same shape
@@ -50,6 +71,7 @@ Each module's section of the current profile is filled from its defaults on load
 ### Decisions
 
 - **Everything a player would set is in the profile, the ignore list included.** An endgame alt and a levelling one want different lists as much as different filters.
+- **The loot log isn't either** (2026-12-30): it records what a character did, so it's kept per character in `global`, and a profile switch keeps it. Only its on/off switch is in the profile. Every field but `t` and `k` is optional: entries from before a field existed simply lack it. Values are stored when logged (the Auctionator price then), not looked up again; GUIDs aren't stored.
 - **The window position and `savedAutoLoot` are not.** One is about the screen, the other records the game's own Auto Loot setting, which is the same for every profile; a profile switch must not lose it.
 - **Deleting and copying over your own profile ask first** (`S.Confirm`): neither can be undone.
 - **`Default` can't be deleted.** It's where characters land when their profile is deleted, and where new characters start.

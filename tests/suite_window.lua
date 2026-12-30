@@ -12,6 +12,7 @@ Fire("PLAYER_LOGIN")
 
 local from = #chat + 1
 ns.ToggleWindow("ignore")
+check("the header shows the .toc version", LootGuruFrame.version and LootGuruFrame.version:GetText() == "v9.9.9")
 check("window and manager tab build", LootGuruFrame:IsShown() and ns.managerView ~= nil
     and not ChatHas("couldn't build", from))
 local v = ns.managerView

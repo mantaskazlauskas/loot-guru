@@ -14,6 +14,16 @@
 -- Slots being rolled for (locked) are left to the roll, and the window is then
 -- left open too. Bind on Pickup items still get the game's own confirmation in
 -- a group; LootGuru never confirms for the player.
+--
+-- For the loot log (ns.LogLoot) the window's item slots are noted when it
+-- opens, also when Shift or LootGuru being off leaves the looting to the game,
+-- and an item is logged as looted when its slot clears (so an item that didn't
+-- fit in the bags isn't). Left items are logged when LootGuru leaves them; one
+-- the player then takes by hand is logged as looted with how = "hand", and the
+-- earlier "left" entry stays (it records what LootGuru did). Each entry carries
+-- the slot's source GUID; the log module turns it into a name. The snapshot lives
+-- until the next window opens, not until LOOT_CLOSED: a slot can clear after
+-- the window closed when the game empties a corpse at once.
 --------------------------------------------------------------------------------
 
 local _, ns = ...
@@ -46,6 +56,7 @@ ns.RegisterMigration(function(db)
 end)
 
 local SLOT_ITEM = (LOOT_SLOT_ITEM or 1)
+local SLOT_MONEY = (LOOT_SLOT_MONEY or 2)  -- Enum.LootSlotType.Money
 
 local GetCVarValue = (C_CVar and C_CVar.GetCVar) or GetCVar
 local SetCVarValue = (C_CVar and C_CVar.SetCVar) or SetCVar
@@ -94,18 +105,60 @@ local function CloseIfDone()
     end
 end
 
+-- GetLootSlotInfo's returns aren't in the API export (it's only listed as a
+-- global); the order is the one Blizzard's own loot frame reads: texture, name,
+-- quantity, currencyID, quality, locked, isQuestItem, questID, isActive.
+-- questID is the quest the item starts; a client without it gives nil.
 local function SlotItem(slot)
     local link = GetLootSlotLink(slot)
-    local _, name, _, _, quality, locked, isQuestItem = GetLootSlotInfo(slot)
+    local _, name, quantity, _, quality, locked, isQuestItem, questID = GetLootSlotInfo(slot)
     local item = ns.ItemInfo(link) or {}
     item.link = item.link or link
     item.name = item.name or name
     item.quality = item.quality or quality
+    item.count = tonumber(quantity) or 1
     item.isQuestItem = isQuestItem and true or false
+    if type(questID) == "number" and questID > 0 then item.startsQuest = questID end
     return item, locked
 end
 
+-- The corpse or object a slot came from (first GUID), to log a left item once.
+-- Like GetLootSlotInfo, only listed as a global in the API export.
+local function SlotSource(slot)
+    if GetLootSourceInfo then return (GetLootSourceInfo(slot)) end
+end
+
+-- slot -> { link, name, count, why, how, src } for the item slots of the open
+-- window. how: "auto" (LootGuru looted it), "game" (Shift or the game's Auto
+-- Loot), "hand" (clicked in the window).
+local snapshot, snapped = {}, false
+-- Source GUIDs of the window's coin slots, for the log to name where gold came
+-- from (the gold itself arrives later, as PLAYER_MONEY).
+local moneySources = {}
+function ns.LootMoneySources() return moneySources end
+
+local function Snapshot(autoloot)
+    if snapped then return end
+    snapped = true
+    wipe(snapshot)
+    wipe(moneySources)
+    for slot = 1, GetNumLootItems() do
+        local slotType = GetLootSlotType(slot)
+        if slotType == SLOT_MONEY then
+            local src = SlotSource(slot)
+            if src then moneySources[#moneySources + 1] = src end
+        elseif slotType == SLOT_ITEM then
+            local item, locked = SlotItem(slot)
+            if not locked then
+                snapshot[slot] = { link = item.link, name = item.name, count = item.count,
+                                   how = autoloot and "game" or "hand", src = SlotSource(slot) }
+            end
+        end
+    end
+end
+
 function M:Loot(autoloot)
+    Snapshot(autoloot or GameAutoLootOn())
     local db = self.db
     if handled or not db.enabled or autoloot or GameAutoLootOn() then return end
     handled = true
@@ -118,14 +171,21 @@ function M:Loot(autoloot)
                 local item, locked = SlotItem(slot)
                 if locked then
                     anyLocked = true
+                    snapshot[slot] = nil  -- the roll decides it; the log gets the roll result
                 else
-                    local skip, reason, why = ns.Decide(item)
+                    local skip, reason, why, exemption = ns.Decide(item)
                     if skip then
                         skipped[#skipped + 1] = { item = item, reason = reason }
+                        ns.LogLoot({ k = "left", link = item.link, name = item.name, n = item.count,
+                                     why = reason, src = SlotSource(slot) })
                     else
                         waiting[slot] = true
+                        if snapshot[slot] then snapshot[slot].how = "auto" end
                         LootSlot(slot)
-                        if why then kept[#kept + 1] = { item = item, reason = reason, why = why } end
+                        if why then
+                            kept[#kept + 1] = { item = item, reason = reason, why = why, by = exemption }
+                            if snapshot[slot] and not exemption.quiet then snapshot[slot].why = "kept: " .. why end
+                        end
                     end
                 end
             else
@@ -141,7 +201,12 @@ function M:Loot(autoloot)
         end
         ns.Print("left " .. table.concat(parts, ", "))
     end
-    for _, k in ipairs(kept) do ns.OnKept(k.item, k.reason, k.why) end
+    for _, k in ipairs(kept) do
+        if not k.by.quiet then
+            ns.Print(("kept %s: %s, though your %s filter would leave it"):format(k.item.link or k.item.name or "?", k.why, k.reason))
+        end
+        ns.OnKept(k.item, k.reason, k.why, k.by.id)
+    end
     wantClose = #skipped > 0 and db.closeWhenOnlySkipped and not anyLocked
     CloseIfDone()
 end
@@ -150,10 +215,22 @@ function M:OnInit()
     ns.RegisterEvent("LOOT_READY", function(autoloot) M:Loot(autoloot) end)
     -- Fallback for a client that opens the window without LOOT_READY first.
     ns.RegisterEvent("LOOT_OPENED", function(autoloot) M:Loot(autoloot) end)
-    ns.RegisterEvent("LOOT_SLOT_CLEARED", function(slot) waiting[slot] = nil; CloseIfDone() end)
+    ns.RegisterEvent("LOOT_SLOT_CLEARED", function(slot)
+        local s = snapshot[slot]
+        if s then
+            snapshot[slot] = nil
+            ns.LogLoot({ k = "loot", link = s.link, name = s.name, n = s.count, why = s.why, how = s.how, src = s.src })
+        end
+        waiting[slot] = nil
+        CloseIfDone()
+    end)
     -- A Bind on Pickup prompt is the player's to answer: leave the window to them.
     ns.RegisterEvent("LOOT_BIND_CONFIRM", function() wantClose = false end)
-    ns.RegisterEvent("LOOT_CLOSED", function() handled = false; wantClose = false; wipe(waiting) end)
+    ns.RegisterEvent("LOOT_CLOSED", function()
+        -- snapshot is kept: a slot can still clear after the close (see top).
+        handled, wantClose, snapped = false, false, false
+        wipe(waiting)
+    end)
     -- The server sends account-wide CVars around login and can turn the game's
     -- Auto Loot back on after we set it; check again once they've arrived.
     ns.RegisterEvent("VARIABLES_LOADED", function() M:SyncAutoLoot(true) end)

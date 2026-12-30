@@ -4,8 +4,8 @@
 -- BoE items can be worth selling or using on another character, so they
 -- shouldn't vanish by accident:
 --   * an exemption (Core/Rules.lua) over filters: a BoE item a quality or type
---     filter would leave behind is looted anyway, with an alert saying which
---     filter it escaped;
+--     filter would leave behind is looted anyway; the looter's chat line says
+--     which filter it escaped, and this adds an on-screen alert and a sound;
 --   * a confirmation before a BoE item goes on the ignore list by hand.
 -- It doesn't overrule the ignore list itself: an item the player put there
 -- after the warning stays ignored.
@@ -36,10 +36,9 @@ ns.RegisterExemption({
     end,
 })
 
-function ns.OnKept(item, reason, why)
-    local text = ("kept %s: %s, though your %s filter would leave it"):format(item.link or item.name or "?", why, reason)
-    ns.Print(text)
-    if not (M.db and M.db.alert) then return end
+-- The looter prints every kept item; the on-screen alert is only for ours.
+function ns.OnKept(item, _, why, exemption)
+    if exemption ~= "boe" or not (M.db and M.db.alert) then return end
     local screen = "LootGuru kept " .. (item.link or item.name or "an item") .. " (" .. why .. ")"
     if RaidNotice_AddMessage and RaidWarningFrame then
         RaidNotice_AddMessage(RaidWarningFrame, screen, ChatTypeInfo and ChatTypeInfo.RAID_WARNING or { r = 1, g = 0.72, b = 0.25 })

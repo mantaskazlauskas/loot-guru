@@ -2,7 +2,7 @@
 ## Title: LootGuru
 ## Notes: Auto loot that leaves the items you don't want on the corpse: an ignore list you fill from your bags or by name, and filters by quality and item type, with a guard for Bind on Equip items.
 ## Author: mmantas
-## Version: 1.0.0
+## Version: 1.1.0
 ## SavedVariables: LootGuruDB
 ## Category: Inventory
 ## IconTexture: Interface\AddOns\LootGuru\Media\logo
@@ -38,11 +38,16 @@ Modules\IgnoreList.lua
 Modules\Filters.lua
 Modules\BoeGuard.lua
 Modules\AutoGreed.lua
+Modules\QuestStarters.lua
+Modules\ValueFilter.lua
+Modules\AuctionPrice.lua
+Modules\LootLog.lua
 
 # Views that draw module data, the launchers and the Options > AddOns entry. Last: they read the
 # registries the files above have filled.
 UI\ManagerTab.lua
 UI\GreedTab.lua
+UI\LogTab.lua
 UI\ProfilesTab.lua
 UI\OptionsTab.lua
 UI\Launchers.lua

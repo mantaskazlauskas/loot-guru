@@ -94,3 +94,76 @@ end
 check("listed", found ~= nil)
 found.action:Click()
 check("x takes it off", db().instances[229] == nil)
+
+-- The greed list: single items greeded wherever they drop.
+Item(506, "Corruptor's Scourgestone", 2, 15, 0)
+Item(507, "Necrotic Rune", 1, 15, 0, nil, false)  -- not cached yet
+db().plate = false
+instance, db().instances[36] = nil, nil  -- the tab test left us inside a listed one
+StartRoll(20, { id = 506 })
+check("an item not on the greed list: left to the player", rolledOn[20] == nil)
+SlashCmdList.LOOTGURU("greed add Corruptor's Scourgestone")
+check("/lg greed add by a known name stores its id", db().items["id:506"] ~= nil)
+from = #chat + 1
+StartRoll(21, { id = 506 })
+check("a listed item is greeded", rolledOn[21] == 2)
+check("and says why", ChatHas("greed on .*Scourgestone.*greed list", from))
+StartRoll(22, { id = 506, canGreed = false })
+check("still not without a Greed button", rolledOn[22] == nil)
+db().enabled = false
+StartRoll(23, { id = 506 })
+check("nor with auto greed off", rolledOn[23] == nil)
+db().enabled = true
+Item(508, "Ashbringer", 5, 2, 8)
+SlashCmdList.LOOTGURU("greed add 508")
+StartRoll(24, { id = 508 })
+check("a hand-picked legendary is greeded", rolledOn[24] == 2)
+
+check("adding it again is refused", not ns.AddGreedItem("506"))
+SlashCmdList.LOOTGURU("greed add 507")
+SlashCmdList.LOOTGURU("greed add 507")  -- twice before the server answers
+check("an uncached id waits for the server", db().items["id:507"] == nil)
+LoadPending()
+check("then goes on the list with its name", db().items["id:507"] and db().items["id:507"].name == "Necrotic Rune")
+check("and says so once", select(2, table.concat(chat, "\n"):gsub("greeding on .-Necrotic Rune", "")) == 1)
+SlashCmdList.LOOTGURU("greed add 99999")
+check("an id that's no item is refused", db().items["id:99999"] == nil)
+
+SlashCmdList.LOOTGURU("greed add Mystery Stone")
+check("an unknown name is kept by name", db().items["name:mystery stone"] ~= nil)
+Item(509, "Mystery Stone", 2, 15, 0)
+StartRoll(25, { id = 509 })
+check("and matches the roll's item name", rolledOn[25] == 2)
+
+SlashCmdList.LOOTGURU("greed remove necrotic rune")
+check("/lg greed remove by name takes an id entry off", db().items["id:507"] == nil)
+db().instances[36] = "Deadmines"
+SlashCmdList.LOOTGURU("greed remove 36")
+check("a listed instance id still removes the instance", db().instances[36] == nil)
+SlashCmdList.LOOTGURU("greed remove 508")
+check("an item id removes the item", db().items["id:508"] == nil)
+
+-- The tab's greed list.
+ns.Refresh()
+local row
+for _, c in ipairs(v.items.children) do
+    if c.text and c.text.text == "Corruptor's Scourgestone" and c.shown then row = c end
+end
+check("the tab lists greed items", row ~= nil)
+local byName
+for _, c in ipairs(v.items.children) do
+    if c.text and c.text.text == "Mystery Stone" and c.shown then byName = c end
+end
+check("a name entry says so", byName ~= nil and byName.detail.text == "by name")
+v.item:SetText(Link(504))
+v.item.scripts.OnEnterPressed(v.item)
+check("a link typed in the box adds it", db().items["id:504"] ~= nil and v.item:GetText() == "")
+v.item:SetFocus()
+hooks.ChatEdit_InsertLink(Link(503))
+check("shift-click fills the box", v.item:GetText() == Link(503))
+v.item:SetText("")
+cursor = 502
+v.item.scripts.OnReceiveDrag(v.item)
+check("an item dropped on the box is added", db().items["id:502"] ~= nil and cursor == nil)
+row.action:Click()
+check("x takes an item off", db().items["id:506"] == nil)

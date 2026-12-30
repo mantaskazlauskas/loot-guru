@@ -14,7 +14,15 @@ function wipe(t) for k in pairs(t) do t[k] = nil end return t end
 tinsert = table.insert
 time = os.time
 hooks = {}
-function hooksecurefunc(name, fn) hooks[name] = fn end
+-- Several files can hook the same function, as in the game: hooks[name] runs them all.
+local hooked = {}
+function hooksecurefunc(name, fn)
+    if not hooked[name] then
+        hooked[name] = {}
+        hooks[name] = function(...) for _, h in ipairs(hooked[name]) do h(...) end end
+    end
+    table.insert(hooked[name], fn)
+end
 function ChatEdit_InsertLink() end
 
 -- Frames ----------------------------------------------------------------------
@@ -39,6 +47,8 @@ function methods:GetWidth() return self.width or 10 end
 function methods:SetWidth(w) self.width = w end
 function methods:SetSize(w, h) self.width, self.height = w, h end
 function methods:GetHeight() return self.height or 10 end
+function methods:GetFrameLevel() return self.level or 1 end
+function methods:SetFrameLevel(l) self.level = l end
 function methods:SetText(t) self.text = t or ""; if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self, true) end end
 function methods:GetText() return self.text end
 function methods:SetFocus() self.focus = true end
@@ -106,7 +116,24 @@ function Widget(text)
 end
 
 -- The character and its profile's settings ------------------------------------
-function UnitName() return "Tester" end
+C_AddOns = { GetAddOnMetadata = function(addon, field) return addon == "LootGuru" and field == "Version" and "9.9.9" or nil end }
+-- units[token] = { guid, name }: who the target, mouseover, quest giver... are
+units = {}
+function UnitName(u) return units[u] and units[u][2] or (u == "player" and "Tester" or nil) end
+function UnitGUID(u) return units[u] and units[u][1] end
+questTitles = {}
+C_QuestLog = C_QuestLog or {}
+C_QuestLog.GetTitleForQuestID = function(id) return questTitles[id] end
+LOOT_ITEM_PUSHED_SELF = "You receive item: %s."
+LOOT_ITEM_PUSHED_SELF_MULTIPLE = "You receive item: %sx%d."
+-- drops[encounterID .. ":" .. key] = EncounterLootDropInfo
+drops = {}
+C_LootHistory = {
+    GetSortedInfoForDrop = function(e, k) return drops[e .. ":" .. k] end,
+    GetInfoForEncounter = function(e) return { encounterName = "Boss " .. e, encounterID = e } end,
+}
+Enum = Enum or {}
+Enum.EncounterLootDropRollState = { NeedMainSpec = 0, NeedOffSpec = 1, Transmog = 2, Greed = 3, NoRoll = 4, Pass = 5 }
 function GetRealmName() return "Realm" end
 function prof() return LootGuruDB.profiles[LootGuruDB.chars["Tester - Realm"]] end
 
@@ -150,7 +177,7 @@ C_CVar = {
 }
 
 -- Items -----------------------------------------------------------------------
--- items[id] = { name, quality, classID, subclassID, bindType, cached }
+-- items[id] = { name, quality, classID, subclassID, bindType, cached, price }
 items = {}
 function Item(id, name, quality, classID, subclassID, bindType, cached)
     items[id] = { name = name, quality = quality, classID = classID, subclassID = subclassID,
@@ -178,7 +205,7 @@ C_Item = {
             -- by name the client only knows cached items; by id it starts loading
             return nil
         end
-        return it.name, Link(id), it.quality, 1, 1, "", "", 1, "", "icon" .. id, 1, it.classID, it.subclassID, it.bindType
+        return it.name, Link(id), it.quality, 1, 1, it.typeText or "", it.subTypeText or "", 1, "", "icon" .. id, it.price or 0, it.classID, it.subclassID, it.bindType
     end,
     GetItemInfoInstant = function(x)
         local id = Resolve(x)
@@ -189,7 +216,14 @@ C_Item = {
     GetItemClassInfo = function(c) return "Class" .. c end,
     GetItemSubClassInfo = function(c, s) return "Sub" .. c .. "." .. s end,
     RequestLoadItemDataByID = function(id) pending[#pending + 1] = id end,
+    -- owned[id]: what GetItemCount reports (bags and bank); countArgs keeps the last call's flags
+    GetItemCount = function(id, ...) countArgs = { ... }; return owned[id] or 0 end,
 }
+owned = {}
+
+-- Quests the character has done: doneQuests[questID] = true
+doneQuests = {}
+C_QuestLog.IsQuestFlaggedCompleted = function(q) return doneQuests[q] == true end
 function LoadPending()
     local ids = pending; pending = {}
     for _, id in ipairs(ids) do
@@ -211,7 +245,7 @@ function GetCursorInfo() if cursor then return "item", cursor end end
 function ClearCursor() cursor = nil end
 
 -- The loot window ---------------------------------------------------------------
--- loot = { { type = 1|2, id = itemID, locked = bool, quest = bool }, ... }
+-- loot = { { type = 1|2, id = itemID, locked = bool, quest = bool, count = n, startsQuest = questID }, ... }
 loot, looted, closed = {}, {}, false
 function OpenLoot(slots)
     loot, looted, closed = slots, {}, false
@@ -222,9 +256,18 @@ function GetLootSlotLink(i) local s = loot[i]; return s and s.id and Link(s.id) 
 function GetLootSlotInfo(i)
     local s = loot[i]
     local it = s and s.id and items[s.id]
-    return "icon", it and it.name or "Coins", 1, nil, it and it.quality or 0, s and s.locked or false, s and s.quest or false
+    return "icon", it and it.name or "Coins", s and s.count or 1, nil, it and it.quality or 0, s and s.locked or false,
+        s and s.quest or false, s and s.startsQuest, false
 end
 function LootSlot(i) looted[#looted + 1] = i end
+-- sources[slot] = corpse GUID the slot came from
+sources = {}
+function GetLootSourceInfo(i) return sources[i], 1 end
+money, clock = 0, 100
+function GetMoney() return money end
+function GetTime() return clock end
+function GainMoney(n) money = money + n; Fire("PLAYER_MONEY") end
+date = os.date
 -- The client clears looted slots a moment later; full bags leave one uncleared.
 function ClearLooted(except)
     for _, i in ipairs(looted) do if i ~= except then Fire("LOOT_SLOT_CLEARED", i) end end

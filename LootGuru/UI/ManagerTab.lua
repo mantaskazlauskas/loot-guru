@@ -10,7 +10,7 @@
 --   "Search your bags and the ignore list": narrows the two lists below as you
 --     type; Enter or "Ignore" puts a typed name on the list.
 -- Below: the items in your bags (pick one, "Ignore selected") and the ignore
--- list, each entry with an x. Shift-click an item anywhere while either box has
+-- list, each entry with an x; pick an entry to give it a "keep up to N" cap. Shift-click an item anywhere while either box has
 -- focus to put its link there, or drop an item on the "Drop item here" box.
 --
 -- Draws only: everything goes through ns.* (Core/Namespace.lua stubs), so the
@@ -87,12 +87,21 @@ local function Refresh()
     for _, e in ipairs(ns.IgnoreEntries()) do
         if Matches(e, query, qid) then
             local r, g, b = ns.QualityColor(e.quality)
+            local detail = e.keep and ("keep " .. e.keep) or ""
+            if e.byName then detail = detail == "" and "by name" or (detail .. ", by name") end
             list[#list + 1] = { key = e.key, link = e.link, icon = e.icon, text = e.name,
-                r = r, g = g, b = b, detail = e.byName and "by name" or "" }
+                r = r, g = g, b = b, detail = detail, keep = e.keep }
         end
     end
     view.list:SetData(list)
     view.ignoreSelected:SetEnabled(view.bags:GetSelected() ~= nil)
+    local entry = view.list:GetSelected()
+    view.keepSet:SetEnabled(entry ~= nil)
+    view.keep:SetEnabled(entry ~= nil)
+    if (entry and entry.key) ~= view.keepFor then  -- a new pick shows its cap; typing isn't overwritten otherwise
+        view.keepFor = entry and entry.key or nil
+        view.keep:SetText(entry and entry.keep and tostring(entry.keep) or "")
+    end
     PaintFound()
 end
 
@@ -137,6 +146,17 @@ local function IgnoreTyped()
         view.search:SetText("")
         view.search:ClearFocus()
     end
+end
+
+-- The keep box: a number caps the selected entry, empty takes the cap off.
+local function SetKeep()
+    local entry = view.list:GetSelected()
+    if not entry then return end
+    local n = tonumber(strtrim(view.keep:GetText() or ""))
+    ns.SetIgnoreKeep(entry.key, n)
+    -- Show what was stored: 0 or a blank both mean "no cap", shown as empty.
+    view.keep:SetText((n and n >= 1) and tostring(math.floor(n)) or "")
+    view.keep:ClearFocus()
 end
 
 local function DropCursorItem()
@@ -223,14 +243,30 @@ ns.RegisterTab({
         local capList = S.Caption(page, "Ignore list")
         capList:SetPoint("TOPLEFT", colW + 16, -156)
         view.list = S.ItemList(page, colW, ROWS, {
+            selectable = true,
             emptyText = "Nothing ignored yet. Pick an item on the left, or look one up above.",
             actionText = "x",
             onAction = function(entry) ns.RemoveIgnore(entry.key) end,
+            onClick = function() Refresh() end,
         })
         view.list:SetPoint("TOPLEFT", colW + 16, -172)
 
+        -- Keep up to [  ] [Set]: under the list, level with "Ignore selected".
+        local keepLabel = S.Font(page, 12, C.text)
+        keepLabel:SetPoint("TOPLEFT", view.list, "BOTTOMLEFT", 0, -14)
+        keepLabel:SetText("Keep up to")
+        view.keep = S.Input(page, 64, 26, "all")
+        view.keep:SetPoint("TOPLEFT", view.list, "BOTTOMLEFT", 74, -8)
+        view.keep:SetNumeric(true)
+        view.keep:SetScript("OnEnterPressed", SetKeep)
+        S.Tooltip(view.keep, "Loot the selected item until you have this many (bags and bank), then leave the rest. "
+            .. "Empty: always leave it.")
+        view.keepSet = S.Button(page, "Set", 56, 26)
+        view.keepSet:SetPoint("LEFT", view.keep, "RIGHT", 8, 0)
+        view.keepSet:SetScript("OnClick", SetKeep)
+
         local hint = S.Note(page, "Ignored items stay on the corpse. Hold Shift while looting to take everything once.", colW)
-        hint:SetPoint("TOPLEFT", view.list, "BOTTOMLEFT", 0, -8)
+        hint:SetPoint("TOPLEFT", view.list, "BOTTOMLEFT", 0, -40)
         ns.managerView = view  -- read by the tests
     end,
     refresh = Refresh,
