@@ -1,0 +1,49 @@
+## Interface: 120107, 120105, 50504, 38002, 20506, 16001, 11509
+## Title: LootGuru
+## Notes: Auto loot that leaves the items you don't want on the corpse: an ignore list you fill from your bags or by name, and filters by quality and item type, with a guard for Bind on Equip items.
+## Author: mmantas
+## Version: 1.0.0
+## SavedVariables: LootGuruDB
+## Category: Inventory
+## IconTexture: Interface\AddOns\LootGuru\Media\logo
+
+# Load order is the dependency graph (docs/architecture.md).
+#
+# Core first. Namespace defines the do-nothing stubs every cross-file call goes
+# through, so it must be the very first file. DB resolves the saved variables on
+# ADDON_LOADED and then runs each module's OnInit; Events, Commands and Items
+# are services the rest register with at file scope. Rules is the decision
+# point the looter asks ("loot or leave?") and the rule/exemption modules plug
+# into.
+Core\Namespace.lua
+Core\DB.lua
+Core\Events.lua
+Core\Commands.lua
+Core\Items.lua
+Core\Rules.lua
+
+# UI kit: widgets and the window with its tab and options-section registries.
+# Knows nothing about features; modules register tabs/sections with it.
+UI\Style.lua
+UI\Window.lua
+
+# Features. Each can be removed from this list and the rest keeps working
+# (tests/run.py checks every removal). Looter is the one that loots; the others
+# only answer Rules' questions or add settings; AutoGreed handles group loot
+# rolls on its own. IgnoreList before ManagerTab,
+# which draws its list (ManagerTab only calls ns.* stubs, so it survives
+# IgnoreList's removal too, with an empty list).
+Modules\Looter.lua
+Modules\IgnoreList.lua
+Modules\Filters.lua
+Modules\BoeGuard.lua
+Modules\AutoGreed.lua
+
+# Views that draw module data, the launchers and the Options > AddOns entry. Last: they read the
+# registries the files above have filled.
+UI\ManagerTab.lua
+UI\GreedTab.lua
+UI\ProfilesTab.lua
+UI\OptionsTab.lua
+UI\Launchers.lua
+UI\SettingsEntry.lua

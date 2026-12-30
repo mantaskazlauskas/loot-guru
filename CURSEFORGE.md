@@ -1,0 +1,53 @@
+# LootGuru
+
+**Auto loot that knows what you don't want.** The quest starter for a quest you finished years ago, the grey junk you'd only delete, the food you'll never eat: LootGuru leaves them on the corpse and loots everything else, money included, as usual.
+
+## What it does
+
+- **An ignore list.** Put any item on it and LootGuru never picks it up again. Add items straight from your bags, drag one onto the window, shift-click a link, or type an item id or name.
+- **Look up any item.** The lookup bar asks the server by item id or link, so you can ignore items you've never had, such as the quest starter you're tired of seeing. A name works for items the game has already seen; an unknown name can still go on the list by name.
+- **Leave whole groups behind.** Tick a quality (grey, white, green, blue) or a type, and LootGuru leaves every such item behind: Food & Drink, Potions, Elixirs, Flasks, Scrolls, Bandages, Trade Goods, Recipes, Junk, Weapons, Armor and Bags. Quest items are never left behind by a filter; put one on the ignore list to leave it.
+- **Bind on Equip guard.** A filter never leaves a Bind on Equip item behind, so a valuable green doesn't rot on a corpse because you ignore greens. It also keeps items whose bind type the game hasn't loaded yet. You get an on-screen alert and a sound when the guard saves one. Items you put on the ignore list yourself stay ignored, and LootGuru asks before you add a Bind on Equip item to it.
+- **Auto greed.** Roll Greed for you on the armor and weapons you don't need: cloth (cloaks excepted), leather, mail, plate, shields, weapons, or anything the game won't let you Need. Or greed on everything inside an instance (dungeon or raid) you list, for that weekly run where you already have every drop, or when you're helping a guildie. It never Needs or Passes for you, and it leaves Legendary items alone.
+- **Profiles for your alts.** Every setting and the ignore list live in a profile. Characters on the same profile share it; make another one, empty or as a copy, for the alt that needs something different. Copy, reset or delete profiles in the Profiles tab.
+- **Takes everything when you want it.** Hold **Shift** (the game's auto-loot key) while looting to take everything just this once.
+- **Tidy loot.** The loot window closes when only left-behind items remain, and chat can tell you what was left behind or greeded (both optional).
+
+## How to use
+
+1. Type `/lg` to open the window. It's also in the game's AddOns options and in the AddOns button by the minimap, on clients that have one.
+2. On the **Ignore list** tab, pick an item from your bags and press **Ignore selected**, or look one up by id or link and press **Ignore it**.
+3. On the **Options** tab, tick the qualities and types you want left behind.
+4. On the **Auto greed** tab, tick what to greed on, or press **Add the instance you're in**. Nothing is greeded until you do.
+5. Loot as usual.
+
+The game's own Auto Loot takes everything before an addon can choose, so LootGuru turns it off while it's on and does the looting itself. Your setting comes back when you turn LootGuru off (`/lg off`).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/lg` (or `/lootguru`) | Open or close the window |
+| `/lg add <link, id or name>` | Put an item on the ignore list |
+| `/lg remove <link, id or name>` | Take an item off the ignore list |
+| `/lg list` | Print the ignore list |
+| `/lg on` / `/lg off` | Turn LootGuru on or off |
+| `/lg greed` | Print the auto greed settings |
+| `/lg greed here` | Auto greed everything in the instance you're in |
+| `/lg greed remove <instance id>` | Stop auto greeding in that instance (ids are shown on the Auto greed tab) |
+| `/lg profile [name]` | Show your profile, or switch to another one |
+| `/lg help` | List the commands |
+
+## Good to know
+
+- **Changed your mind?** Left-behind items stay on the corpse. Loot it again with **Shift** held to take them after all.
+- **Auto greed only rolls where Greed is offered.** It confirms the Bind on Pickup warning for its own rolls (an option), and only for those.
+- **Partial names:** the game has no way to search items by part of a name, so the lookup bar needs an item id, a link or the full name.
+
+## Supported versions
+
+Retail and the Classic clients: Mists of Pandaria Classic, Titan, Anniversary, Classic Era and WoW Forever.
+
+## Feedback
+
+Bug reports and ideas are welcome.

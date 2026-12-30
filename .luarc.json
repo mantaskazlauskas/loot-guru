@@ -1,0 +1,21 @@
+{
+  "$schema": "https://raw.githubusercontent.com/LuaLS/vscode-lua/master/setting/schema.json",
+  "runtime": { "version": "Lua 5.1" },
+  "workspace": { "library": [], "ignoreDir": ["tests"] },
+  "diagnostics": {
+    "disable": ["undefined-field", "inject-field"],
+    "globals": [
+      "LootGuruDB", "LootGuruFrame", "SLASH_LOOTGURU1", "SLASH_LOOTGURU2",
+      "AddonCompartmentFrame", "Settings", "SettingsPanel", "InterfaceOptionsFrame", "InterfaceOptions_AddCategory", "HideUIPanel", "StaticPopup_Hide", "GetLootRollItemInfo", "GetLootRollItemLink", "RollOnLoot", "ConfirmLootRoll", "IsInInstance", "GetInstanceInfo", "GetRealZoneText", "UnitName", "GetRealmName", "C_CVar", "C_Container", "C_Item", "C_Timer",
+      "ChatEdit_InsertLink", "ChatTypeInfo", "ClearCursor", "CloseLoot", "CreateFrame",
+      "DEFAULT_CHAT_FRAME", "GameTooltip", "GameTooltip_Hide", "GetCVar", "GetContainerItemInfo",
+      "GetContainerItemLink", "GetContainerNumSlots", "GetCursorInfo", "GetItemClassInfo",
+      "GetItemInfo", "GetItemInfoInstant", "GetItemSubClassInfo", "GetLootSlotInfo",
+      "GetLootSlotLink", "GetLootSlotType", "GetNumLootItems", "ITEM_QUALITY_COLORS",
+      "LOOT_SLOT_ITEM", "LootSlot", "NO", "NUM_BAG_SLOTS", "NUM_TOTAL_EQUIPPED_BAG_SLOTS",
+      "PlaySound", "RaidNotice_AddMessage", "RaidWarningFrame", "SOUNDKIT", "STANDARD_TEXT_FONT",
+      "SetCVar", "SlashCmdList", "StaticPopupDialogs", "StaticPopup_Show", "UIErrorsFrame",
+      "UIParent", "UISpecialFrames", "YES", "hooksecurefunc", "strtrim", "tinsert"
+    ]
+  }
+}
