@@ -51,6 +51,8 @@ ns.AddGreedInstance = ns.AddGreedInstance or function() return false end
 ns.RemoveGreedInstance = ns.RemoveGreedInstance or function() return false end
 ns.GreedItems = ns.GreedItems or function() return {} end
 ns.AddGreedItem = ns.AddGreedItem or function() return false end
+ns.SetGreedItemRoll = ns.SetGreedItemRoll or function() return false end
+ns.RollChoices = ns.RollChoices or function() return {} end
 ns.RemoveGreedItem = ns.RemoveGreedItem or function() return false end
 ns.CurrentInstance = ns.CurrentInstance or noop
 

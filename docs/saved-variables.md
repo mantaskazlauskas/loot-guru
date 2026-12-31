@@ -49,8 +49,9 @@ LootGuruDB = {
                 enabled = true, cloth = false, leather = false, mail = false, plate = false, shields = false,
                 weapons = false, cantNeed = false, confirmBind = true, announce = true,
                 instances = { [36] = "Deadmines" },   -- [instanceID] = name
-                items = {                              -- the greed list, keyed like the ignore list
-                    ["id:12843"] = { id = 12843, name = "Corruptor's Scourgestone" },
+                items = {                              -- the roll list, keyed like the ignore list
+                    ["id:12843"] = { id = 12843, name = "Corruptor's Scourgestone" },   -- no roll: Greed
+                    ["id:12345"] = { id = 12345, name = "Some Tome", roll = "need" },  -- or "pass"
                     ["name:mystery stone"] = { name = "Mystery Stone" },  -- a name the game didn't know
                 },
             },

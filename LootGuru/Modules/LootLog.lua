@@ -18,7 +18,8 @@
 --   fk = "npc" | "object" | "item" | "fishing" | "quest" | "player" (what from is),
 --   giver = quest giver?, v = vendor value of the stack?, ah = auction value of
 --   the stack when logged? (Auctionator), roll?, rs = roll type?, won?,
---   winner?, wroll?, rk = loot-history key (rolls, to log each once).
+--   winner?, wroll?, rk = loot-history key (rolls, to log each once),
+--   rt = "need" | "pass" (a "greed" entry, LootGuru's own roll, that wasn't Greed).
 -- Kept in LootGuruDB.global.log.chars["Name - Realm"], oldest first, at most MAX:
 -- a log is about the character, not the profile, so a profile switch keeps it.
 --
@@ -166,7 +167,7 @@ function ns.LootLogSession()
             local got = e.k == "loot" or (e.k == "roll" and e.won and not dup)
             if e.k == "money" then s.copper = s.copper + (e.c or 0)
             elseif e.k == "left" then s.left = s.left + (e.n or 1)
-            elseif e.k == "greed" then s.greeded = s.greeded + 1 end
+            elseif e.k == "greed" and not e.rt then s.greeded = s.greeded + 1 end  -- rt: a Need or Pass
             if e.k == "roll" and e.won then s.won = s.won + 1 end
             if got then
                 s.looted = s.looted + (e.n or 1)

@@ -28,7 +28,7 @@ Same shape as tank-tools and NPC Sonar: Core services, a widget kit, and feature
 | | `Modules/AuctionPrice.lua` | `ns.AuctionPrice` from Auctionator's public API, when it's loaded |
 | | `Modules/LootLog.lua` | the loot log: stores what others report through `ns.LogLoot`; names sources; tracks gold, quest rewards and roll results |
 | Views | `UI/ManagerTab.lua` | the Ignore list tab (draws only, through `ns.*`) |
-| | `UI/GreedTab.lua` | the Auto greed tab (draws only, through `ns.*`) |
+| | `UI/GreedTab.lua` | the Auto roll tab (draws only, through `ns.*`) |
 | | `UI/LogTab.lua` | the Loot log tab: session totals, the log by kind, details on hover |
 | | `UI/ProfilesTab.lua` | the Profiles tab and `/lg profile` |
 | | `UI/OptionsTab.lua` | the Options tab, built from the registered sections |

@@ -102,6 +102,9 @@ function S.Button(parent, text, width, height, kind)
     b:HookScript("OnDisable", PaintButton)
     b.Paint = PaintButton
     function b:SetLabel(t) self.label:SetText(t) end
+    -- The text is our label, not the Button's own font string: SetText on a
+    -- styled button would otherwise change nothing on screen.
+    b.SetText = b.SetLabel
     PaintButton(b)
     return b
 end

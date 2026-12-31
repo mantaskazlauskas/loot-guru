@@ -55,7 +55,7 @@ local function Detail(e)
     local parts = {}
     if e.n and e.n > 1 then parts[#parts + 1] = "x" .. e.n end
     if e.k == "left" then parts[#parts + 1] = "left: " .. (e.why or "?")
-    elseif e.k == "greed" then parts[#parts + 1] = "greed: " .. (e.why or "?")
+    elseif e.k == "greed" then parts[#parts + 1] = (e.rt or "greed") .. ": " .. (e.why or "?")
     elseif e.k == "roll" then parts[#parts + 1] = RollText(e) end
     local from = From(e)
     if from and e.k ~= "greed" then parts[#parts + 1] = from end
@@ -78,7 +78,10 @@ local function Lines(e, info)
     if e.k == "loot" and e.how and HOW[e.how] then Add("How: " .. HOW[e.how]) end
     if e.k == "left" then Add("Left behind: " .. (e.why or "?"), BAD) end
     if e.k == "loot" and e.why then Add("Why: " .. e.why) end
-    if e.k == "greed" then Add("Greeded by LootGuru: " .. (e.why or "?")) end
+    if e.k == "greed" then
+        local did = e.rt == "need" and "Needed" or e.rt == "pass" and "Passed" or "Greeded"
+        Add(did .. " by LootGuru: " .. (e.why or "?"))
+    end
     if e.k == "roll" then
         Add("Your roll: " .. (e.rs or "?") .. (e.roll and (" " .. e.roll) or ""))
         if e.won then Add("You won it", GOOD)

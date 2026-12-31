@@ -2,7 +2,7 @@
 ## Title: LootGuru
 ## Notes: Auto loot that leaves the items you don't want on the corpse: an ignore list you fill from your bags or by name, and filters by quality and item type, with a guard for Bind on Equip items.
 ## Author: mmantas
-## Version: 1.1.0
+## Version: 1.2.0
 ## SavedVariables: LootGuruDB
 ## Category: Inventory
 ## IconTexture: Interface\AddOns\LootGuru\Media\logo

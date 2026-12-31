@@ -154,7 +154,7 @@ local byName
 for _, c in ipairs(v.items.children) do
     if c.text and c.text.text == "Mystery Stone" and c.shown then byName = c end
 end
-check("a name entry says so", byName ~= nil and byName.detail.text == "by name")
+check("a name entry says so", byName ~= nil and byName.detail.text == "Greed, by name")
 v.item:SetText(Link(504))
 v.item.scripts.OnEnterPressed(v.item)
 check("a link typed in the box adds it", db().items["id:504"] ~= nil and v.item:GetText() == "")
@@ -167,3 +167,79 @@ v.item.scripts.OnReceiveDrag(v.item)
 check("an item dropped on the box is added", db().items["id:502"] ~= nil and cursor == nil)
 row.action:Click()
 check("x takes an item off", db().items["id:506"] == nil)
+
+-- Need and Pass on the roll list.
+Item(510, "Tome of Insight", 3, 0, 0)
+Item(511, "Pristine Hide", 2, 7, 0)
+SlashCmdList.LOOTGURU("roll need Tome of Insight")
+check("/lg roll need lists it as Need", db().items["id:510"].roll == "need")
+from = #chat + 1
+StartRoll(30, { id = 510 })
+check("a Need entry rolls Need", rolledOn[30] == 1)
+check("and says so", ChatHas("need on .*Tome of Insight.*need list", from))
+check("logged as LootGuru's Need", ns.LootLogEntries()[1].rt == "need")
+StartRoll(31, { id = 510, canNeed = false })
+check("Need it can't make falls back to Greed", rolledOn[31] == 2)
+StartRoll(32, { id = 510, canNeed = false, canGreed = false })
+check("and with neither, it's left alone", rolledOn[32] == nil)
+
+StartRoll(33, { id = 510, bop = true })
+Fire("CONFIRM_LOOT_ROLL", 33, 1, "")
+check("our Need on a BoP item is confirmed", confirmed[33] == 1)
+StartRoll(34, { id = 510, bop = true })
+Fire("CONFIRM_LOOT_ROLL", 34, 2, "")
+check("but not a Greed the player clicked instead", confirmed[34] == nil)
+
+SlashCmdList.LOOTGURU("roll pass 511")
+StartRoll(35, { id = 511, canGreed = false })
+check("a Pass entry passes, even without a Greed button", rolledOn[35] == 0)
+SlashCmdList.LOOTGURU("roll greed 511")
+check("listing it again with another roll changes the roll", db().items["id:511"].roll == nil)
+from = #chat + 1
+SlashCmdList.LOOTGURU("roll greed 511")
+check("the same roll again is refused", ChatHas("already on the roll list", from))
+from = #chat + 1
+SlashCmdList.LOOTGURU("roll maybe 511")
+check("an unknown roll shows usage", ChatHas("usage: /lg roll", from))
+
+local s = ns.LootLogSession()
+local greedsBefore = s.greeded
+StartRoll(36, { id = 511 })
+check("only Greeds count as greeded in the session", ns.LootLogSession().greeded == greedsBefore + 1)
+db().items["id:511"].roll = "pass"
+StartRoll(37, { id = 511 })
+check("a Pass doesn't", ns.LootLogSession().greeded == greedsBefore + 1)
+
+-- The tab: the roll button and clicking a row.
+ns.Refresh()
+check("the roll button starts on Greed", v.rollPick.label.text == "Greed")
+v.rollPick:Click()
+check("a click picks Need", v.rollPick.label.text == "Need")
+v.item:SetText("504")
+v.item.scripts.OnEnterPressed(v.item)
+check("Add uses the picked roll", db().items["id:504"].roll == "need")
+v.rollPick:Click(); v.rollPick:Click()
+check("and it wraps round to Greed", v.rollPick.label.text == "Greed")
+local tome
+for _, c in ipairs(v.items.children) do
+    if c.text and c.text.text == "Tome of Insight" and c.shown then tome = c end
+end
+check("the row shows its roll", tome ~= nil and tome.detail.text == "Need")
+tome:Click()
+check("clicking a row moves it to the next roll", db().items["id:510"].roll == "pass")
+tome:Click("RightButton")
+check("a right-click leaves the roll alone", db().items["id:510"].roll == "pass")
+
+-- A name for an item already listed by id, while the game doesn't know the name.
+items[510].cached = false
+SlashCmdList.LOOTGURU("roll need Tome of Insight")
+check("a name changes the id entry's roll", db().items["id:510"].roll == "need")
+check("instead of adding a name entry", db().items["name:tome of insight"] == nil)
+items[510].cached = true
+-- And an id added for an item listed by name takes that entry's place.
+items[509].cached = false  -- so the name stays a name entry
+SlashCmdList.LOOTGURU("roll pass Mystery Stone")
+items[509].cached = true
+check("the name entry is there", db().items["name:mystery stone"] ~= nil)
+SlashCmdList.LOOTGURU("roll pass 509")
+check("adding its id replaces the name entry", db().items["id:509"] ~= nil and db().items["name:mystery stone"] == nil)
