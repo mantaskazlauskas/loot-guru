@@ -30,7 +30,7 @@ UI\Window.lua
 # Features. Each can be removed from this list and the rest keeps working
 # (tests/run.py checks every removal). Looter is the one that loots; the others
 # only answer Rules' questions or add settings; AutoGreed handles group loot
-# rolls on its own. IgnoreList before ManagerTab,
+# rolls on its own and RollAlert shows what it Needed. IgnoreList before ManagerTab,
 # which draws its list (ManagerTab only calls ns.* stubs, so it survives
 # IgnoreList's removal too, with an empty list).
 Modules\Looter.lua
@@ -38,6 +38,7 @@ Modules\IgnoreList.lua
 Modules\Filters.lua
 Modules\BoeGuard.lua
 Modules\AutoGreed.lua
+Modules\RollAlert.lua
 Modules\QuestStarters.lua
 Modules\ValueFilter.lua
 Modules\AuctionPrice.lua

@@ -55,6 +55,12 @@ LootGuruDB = {
                     ["name:mystery stone"] = { name = "Mystery Stone" },  -- a name the game didn't know
                 },
             },
+            rollAlert = {                             -- on-screen alert for auto rolls (docs/auto-greed.md)
+                enabled = true, onNeed = true, onGreed = false, popup = true, sound = true,
+                soundKit = 8959,                      -- sound kit id: 8959, 8960, 12889 or 888
+                duration = 5,                         -- seconds fully shown: 3, 5, 8 or 12
+                x = 260, y = 140,                     -- alert centre's offset from the screen centre
+            },
         },
         -- ["Endgame"] = { ... }, one per profile, same shape
     },

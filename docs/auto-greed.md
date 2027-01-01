@@ -41,6 +41,20 @@ Single items to roll on wherever they drop: Greed on the ones everyone in the gr
 - **Instance ids, not names.** Names differ by client language; `GetInstanceInfo`'s instance id doesn't. A typed id gets its name from `GetRealZoneText(id)` where the client gives one, else "instance <id>"; the name updates when the player is there and adds it with the button.
 - **Per profile.** Settings live in the profile, so an endgame alt can greed on different things from a levelling one.
 
+## Roll alert
+
+`Modules/RollAlert.lua` shows what auto roll rolled for: when it Needs an item from the roll list, the item's icon and name pop up to the right of and above the middle of the screen, fade away after a few seconds, and a sound plays. AutoGreed calls `ns.OnAutoRoll({ icon, name, link, quality, roll, want })` after every roll it makes; `roll` is the roll made and `want` the roll-list entry's roll (nil for a broad rule). The alert goes by `want`, so a Need entry the game wouldn't let LootGuru Need (it greeded instead) still alerts, titled "Auto Greed (can't Need)". Either file can be removed without the other.
+
+Settings (**Options** tab, "Roll alert", per profile): the alert on or off, on Need (on) and on Greed (off), the icon and the sound each on or off, the sound (raid warning, ready check, alarm clock, level up; clicking the button plays the next one), how long it stays (3, 5, 8 or 12 s), **Test**, **Move** (a draggable preview; right-click it or press Move again when done) and **Reset position**. Test and the Move preview both show the first Need item on the roll list, so they look like the real alert (an example epic when the list has no Need item). `/lg alert [test | move | reset]` does the same from chat.
+
+Decisions:
+- **Asked for 2027-01-01:** "when an item that gets autoneeded drops I see and hear that it dropped", with an icon that pops up and fades, slightly off centre so it won't block important things, all configurable.
+- **Need only by default, never the broad rules.** The Need is the roll the player wants to know about. Greed on roll-list items is an option; the armor, weapon, can't-Need and instance rules never alert, since they fire on most drops and would make the alert noise.
+- **Off centre and click-through.** It sits at (+260, +140) from the centre so it doesn't cover the character or the boss, and takes no mouse input, so it never eats a click. The position is saved as an offset from the screen centre, so it stays put across UI scale and resolution changes.
+- **Up to four at once**, newest at the saved spot and older ones stacked below; a fifth pushes the oldest out.
+- **An OnUpdate alpha ramp, not an animation group,** so the fade works the same on Retail, the Classic clients and in the test harness.
+- **Sound kit ids, not `SOUNDKIT` names,** because the names differ between clients; played on the Master channel so it's heard with sound effects turned down.
+
 ## Not verified in game
 
 The harness drives the events; a real group roll hasn't been tried yet. To check: that the game's roll frame closes after LootGuru's `RollOnLoot` (it should, as for any addon that rolls), and that the BoP popup closes after the confirm.

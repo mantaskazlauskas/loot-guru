@@ -23,7 +23,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ADDON = HERE.parent / "LootGuru"
 
 MODULES = ["Modules\\Looter.lua", "Modules\\IgnoreList.lua", "Modules\\Filters.lua",
-           "Modules\\BoeGuard.lua", "Modules\\AutoGreed.lua", "Modules\\QuestStarters.lua", "Modules\\ValueFilter.lua", "Modules\\AuctionPrice.lua", "Modules\\LootLog.lua", "UI\\LogTab.lua", "UI\\ManagerTab.lua", "UI\\GreedTab.lua", "UI\\ProfilesTab.lua", "UI\\OptionsTab.lua", "UI\\Launchers.lua", "UI\\SettingsEntry.lua"]
+           "Modules\\BoeGuard.lua", "Modules\\AutoGreed.lua", "Modules\\RollAlert.lua", "Modules\\QuestStarters.lua", "Modules\\ValueFilter.lua", "Modules\\AuctionPrice.lua", "Modules\\LootLog.lua", "UI\\LogTab.lua", "UI\\ManagerTab.lua", "UI\\GreedTab.lua", "UI\\ProfilesTab.lua", "UI\\OptionsTab.lua", "UI\\Launchers.lua", "UI\\SettingsEntry.lua"]
 
 # scenario -> (suite, files left out of the .toc)
 SCENARIOS = {
@@ -33,6 +33,7 @@ SCENARIOS = {
     "window": ("suite_window.lua", set()),
     "profiles": ("suite_profiles.lua", set()),
     "auto greed": ("suite_greed.lua", set()),
+    "roll alert": ("suite_alert.lua", set()),
     "value and quest starters": ("suite_value.lua", set()),
     "loot log": ("suite_log.lua", set()),
 }

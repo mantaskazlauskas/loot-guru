@@ -47,6 +47,8 @@ function methods:GetWidth() return self.width or 10 end
 function methods:SetWidth(w) self.width = w end
 function methods:SetSize(w, h) self.width, self.height = w, h end
 function methods:GetHeight() return self.height or 10 end
+function methods:SetAlpha(a) self.alpha = a end
+function methods:GetAlpha() return self.alpha or 1 end
 function methods:GetFrameLevel() return self.level or 1 end
 function methods:SetFrameLevel(l) self.level = l end
 function methods:SetText(t) self.text = t or ""; if self.scripts.OnTextChanged then self.scripts.OnTextChanged(self, true) end end

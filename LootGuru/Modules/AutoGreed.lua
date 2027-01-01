@@ -138,7 +138,7 @@ end
 
 function M:OnRoll(rollID)
     if not (M.db and M.db.enabled and GetLootRollItemInfo) then return end
-    local _, name, _, quality, _, canNeed, canGreed = GetLootRollItemInfo(rollID)
+    local icon, name, _, quality, _, canNeed, canGreed = GetLootRollItemInfo(rollID)
     if not name then return end
     local link = GetLootRollItemLink and GetLootRollItemLink(rollID)
     local roll = { id = ns.ItemIDFromLink(link), name = name, quality = quality, canNeed = canNeed,
@@ -153,6 +153,12 @@ function M:OnRoll(rollID)
     ns.LogLoot({ k = "greed", link = link, name = name, why = why,
         rt = rollType ~= GREED and ROLL_WORD[rollType] or nil })
     if M.db.announce then ns.Print(("%s on %s (%s)"):format(ROLL_WORD[rollType], link or name, why)) end
+    -- The roll alert (Modules/RollAlert.lua) decides whether to pop up. want is
+    -- the roll-list entry's roll (nil for a broad rule): a Need entry the game
+    -- made us Greed still counts as "need" to the player.
+    local key = ListKey(roll.id, roll.name)
+    ns.OnAutoRoll({ icon = icon, name = name, link = link, quality = quality, roll = ROLL_WORD[rollType],
+        want = key and (M.db.items[key].roll or "greed") or nil })
 end
 
 -- Only the roll LootGuru made is confirmed, and only with the type it rolled:

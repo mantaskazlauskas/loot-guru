@@ -55,6 +55,10 @@ ns.SetGreedItemRoll = ns.SetGreedItemRoll or function() return false end
 ns.RollChoices = ns.RollChoices or function() return {} end
 ns.RemoveGreedItem = ns.RemoveGreedItem or function() return false end
 ns.CurrentInstance = ns.CurrentInstance or noop
+-- After every roll auto roll made: { icon, name, link, quality, roll =
+-- "need" | "greed" | "pass" (made), want = the roll list's roll, or nil for a
+-- broad rule }. Modules/RollAlert.lua shows and sounds it.
+ns.OnAutoRoll = ns.OnAutoRoll or noop
 
 -- Called for each item an exemption kept: (item, filter reason, exemption
 -- reason, exemption id). The looter has printed it; BoeGuard adds its alert.
